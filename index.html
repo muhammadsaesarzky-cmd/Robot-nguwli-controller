@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Web Bluetooth Robot Controller</title>
+    <!-- Memuat Tailwind CSS untuk styling responsif dan modern -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Gaya Kustom untuk Tombol Drive dan Respons Sentuhan */
+        .drive-btn {
+            @apply p-4 rounded-xl shadow-lg transition duration-150 ease-in-out transform active:scale-95 active:shadow-xl;
+        }
+        /* Menggunakan font Inter yang bersih */
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f3f4f6;
+        }
+    </style>
+</head>
+<body class="p-4 sm:p-6 md:p-8">
+
+    <div id="app" class="max-w-xl mx-auto bg-white p-6 rounded-3xl shadow-2xl space-y-8">
+        <h1 class="text-3xl font-extrabold text-center text-gray-800">Kontrol Robot Bluetooth</h1>
+        
+        <!-- Status dan Koneksi -->
+        <div class="space-y-4">
+            <div id="status-box" class="text-center p-3 rounded-xl font-bold transition-colors duration-300 bg-red-500 text-white">
+                STATUS: DISCONNECTED (Tekan CONNECT)
+            </div>
+            
+            <button id="connect-button" 
+                    class="w-full py-3 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl shadow-md transition duration-150">
+                CONNECT KE ESP32
+            </button>
+            <p class="text-xs text-center text-gray-500 mt-2">
+                *Hanya berfungsi di Chrome Android/Desktop (Web Bluetooth)
+            </p>
+        </div>
+
+        <!-- Pemisah -->
+        <div class="border-t border-gray-200"></div>
+
+        <!-- Kontrol DRIVE (D-Pad) -->
+        <div class="space-y-4">
+            <h2 class="text-xl font-semibold text-gray-700 text-center">KONTROL DRIVE RODA</h2>
+            <div class="grid grid-cols-3 gap-3 w-64 mx-auto">
+                <!-- Row 1: MAJU -->
+                <div class="col-start-2">
+                    <button data-cmd-down="DM" data-cmd-up="DS" class="drive-btn w-full bg-green-500 hover:bg-green-600 text-white">
+                        <svg class="w-6 h-6 mx-auto" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 10l7-7m0 0l7 7m-7-7v18"></path></svg>
+                        Maju
+                    </button>
+                </div>
+                
+                <!-- Row 2: KIRI - STOP - KANAN -->
+                <button data-cmd-down="DK" data-cmd-up="DS" class="drive-btn bg-yellow-500 hover:bg-yellow-600 text-gray-800">
+                    <svg class="w-6 h-6 mx-auto" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"></path></svg>
+                    Kiri
+                </button>
+                <div class="flex items-center justify-center">
+                    <span class="text-xs font-bold text-gray-400">Tahan</span>
+                </div>
+                <button data-cmd-down="DK-" data-cmd-up="DS" class="drive-btn bg-yellow-500 hover:bg-yellow-600 text-gray-800">
+                    <svg class="w-6 h-6 mx-auto" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"></path></svg>
+                    Kanan
+                </button>
+
+                <!-- Row 3: MUNDUR -->
+                <div class="col-start-2 mt-3">
+                    <button data-cmd-down="DM-" data-cmd-up="DS" class="drive-btn w-full bg-red-500 hover:bg-red-600 text-white">
+                        <svg class="w-6 h-6 mx-auto" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 14l-7 7m0 0l-7-7m7 7V3"></path></svg>
+                        Mundur
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Pemisah -->
+        <div class="border-t border-gray-200"></div>
+
+        <!-- Kontrol SERVO (Slider) -->
+        <div class="space-y-6">
+            <h2 class="text-xl font-semibold text-gray-700 text-center">KONTROL LENGAN SERVO (0° - 180°)</h2>
+            
+            <!-- S1: Slider 2 -->
+            <label class="block text-sm font-medium text-gray-700">Servo 1 (S1_): <span id="s1-value">90°</span></label>
+            <input type="range" min="0" max="180" value="90" data-servo="S1" 
+                   class="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer range-lg servo-slider"/>
+
+            <!-- S2: Slider 3 -->
+            <label class="block text-sm font-medium text-gray-700">Servo 2 (S2_): <span id="s2-value">90°</span></label>
+            <input type="range" min="0" max="180" value="90" data-servo="S2" 
+                   class="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer range-lg servo-slider"/>
+
+            <!-- S3: Slider 4 -->
+            <label class="block text-sm font-medium text-gray-700">Servo 3 (S3_): <span id="s3-value">90°</span></label>
+            <input type="range" min="0" max="180" value="90" data-servo="S3" 
+                   class="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer range-lg servo-slider"/>
+                   
+            <!-- S4: Slider 5 -->
+            <label class="block text-sm font-medium text-gray-700">Servo 4 (S4_): <span id="s4-value">90°</span></label>
+            <input type="range" min="0" max="180" value="90" data-servo="S4" 
+                   class="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer range-lg servo-slider"/>
+
+        </div>
+    </div>
+
+    <script>
+        // --- KONFIGURASI BLUETOOTH WEBA ---
+        // Anda harus menggunakan UUID yang sama dengan yang diatur di ESP32 Anda.
+        const SERVICE_UUID = '00001101-0000-1000-8000-00805f9b34fb'; 
+        const CHARACTERISTIC_UUID = '00001101-0000-1000-8000-00805f9b34fb'; 
+        const DEVICE_NAME = 'RobotSaya'; // GANTI dengan nama robot ESP32 Anda!
+
+        let bluetoothDevice = null;
+        let serialCharacteristic = null;
+        const statusBox = document.getElementById('status-box');
+
+        // --- UTILITY ---
+        function updateStatus(message, isConnected = false) {
+            statusBox.textContent = 'STATUS: ' + message;
+            if (isConnected) {
+                statusBox.classList.remove('bg-red-500', 'bg-yellow-500');
+                statusBox.classList.add('bg-green-500');
+            } else if (message.includes('CONNECTING') || message.includes('SCANNING')) {
+                statusBox.classList.remove('bg-red-500', 'bg-green-500');
+                statusBox.classList.add('bg-yellow-500');
+            } else {
+                statusBox.classList.remove('bg-green-500', 'bg-yellow-500');
+                statusBox.classList.add('bg-red-500');
+            }
+        }
+
+        // Mengirim perintah string ke ESP32
+        async function sendCommand(command) {
+            if (!serialCharacteristic) {
+                updateStatus('ERROR: Not Connected or Characteristic Not Found');
+                return;
+            }
+            try {
+                // Semua perintah harus diakhiri dengan '\n' agar ESP32 tahu akhir string
+                const data = new TextEncoder().encode(command + '\n');
+                await serialCharacteristic.writeValue(data);
+                console.log('SENT:', command);
+            } catch (error) {
+                updateStatus(`Error Sending: ${error.message}`);
+                console.error('Error Sending:', error);
+            }
+        }
+
+        // --- LOGIKA KONEKSI ---
+        async function connect() {
+            if (!navigator.bluetooth) {
+                 updateStatus('Browser Anda Tidak Mendukung Web Bluetooth!');
+                 return;
+            }
+            try {
+                updateStatus('SCANNING for devices...');
+                
+                // 1. Meminta perangkat Bluetooth dari browser
+                bluetoothDevice = await navigator.bluetooth.requestDevice({
+                    // Menggunakan filter untuk menemukan nama perangkat yang spesifik
+                    filters: [{ name: DEVICE_NAME }], 
+                    optionalServices: [SERVICE_UUID]
+                });
+
+                updateStatus(`CONNECTING to ${bluetoothDevice.name}...`, false);
+                
+                // 2. Menghubungkan ke GATT server
+                const server = await bluetoothDevice.gatt.connect();
+                
+                // 3. Mendapatkan Service Serial Port
+                const service = await server.getPrimaryService(SERVICE_UUID);
+                
+                // 4. Mendapatkan Characteristic (Saluran komunikasi)
+                serialCharacteristic = await service.getCharacteristic(CHARACTERISTIC_UUID);
+
+                updateStatus(`TERHUBUNG ke ${bluetoothDevice.name}`, true);
+                
+                // Event saat koneksi terputus
+                bluetoothDevice.addEventListener('gattserverdisconnected', onDisconnected);
+
+            } catch (error) {
+                updateStatus(`Koneksi Gagal: ${error.message}`);
+                console.error('Koneksi Gagal:', error);
+            }
+        }
+
+        function onDisconnected() {
+            updateStatus('DISCONNECTED (Robot Terputus)');
+            serialCharacteristic = null;
+            bluetoothDevice = null;
+            console.log('Koneksi terputus. Mencoba menghubungkan kembali dalam 5 detik...');
+            setTimeout(connect, 5000); 
+        }
+
+        document.getElementById('connect-button').addEventListener('click', connect);
+
+        // --- EVENT HANDLER DRIVE (Mousedown/Touchstart) ---
+        document.querySelectorAll('.drive-btn').forEach(button => {
+            const cmdDown = button.getAttribute('data-cmd-down');
+            const cmdUp = button.getAttribute('data-cmd-up');
+
+            // Setara dengan TouchDown (Tombol ditekan/disentuh)
+            button.addEventListener('mousedown', () => sendCommand(cmdDown));
+            button.addEventListener('touchstart', () => sendCommand(cmdDown)); 
+
+            // Setara dengan TouchUp (Tombol dilepas)
+            button.addEventListener('mouseup', () => sendCommand(cmdUp)); 
+            button.addEventListener('touchend', () => sendCommand(cmdUp));
+            button.addEventListener('touchcancel', () => sendCommand(cmdUp)); 
+            
+        });
+
+
+        // --- EVENT HANDLER SERVO ---
+        document.querySelectorAll('.servo-slider').forEach(slider => {
+            const servoCode = slider.getAttribute('data-servo'); 
+            const valueDisplay = document.getElementById(servoCode.toLowerCase() + '-value');
+
+            slider.addEventListener('input', (e) => {
+                const angle = e.target.value;
+                
+                // Update tampilan sudut
+                valueDisplay.textContent = angle + '°';
+                
+                // Format perintah: S1_90 (S<Servo No>_<Sudut>)
+                const command = `${servoCode}_${angle}`;
+                
+                // Kirim perintah
+                sendCommand(command);
+            });
+        });
+
+    </script>
+</body>
+</html>
+
